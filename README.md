@@ -1,60 +1,80 @@
-# Maternal CareSOS — Core Triage & Dispatch Engine (Prototype POC)
+# 🚨 RoadSOS – Smart Roadside Accident Detection System
 
-> **Submission Track:** Maternal & Child Health (FOGSI)  
-> **Core Focus:** Doctor / Care Team Workflow Automation (Strictly Non-Clinical)  
-> **Repository:** Event-Driven Transit Telemetry, SBAR Orchestration & Emergency Pre-Alert Pipeline
+**Detect Faster. Respond Smarter. Save Lives.**
+
+RoadSOS is an IoT-based roadside accident detection and monitoring system designed to identify potential accident events on isolated roads and accident-prone zones. It combines vibration and sound sensing with wireless communication and a real-time web dashboard to improve incident awareness.
+
+## 🎯 Problem Statement
+
+Accidents on isolated roads and accident-prone stretches may go unnoticed, delaying emergency awareness and assistance. RoadSOS aims to bridge this gap through automated roadside event detection and real-time incident reporting.
+
+## 💡 Our Solution
+
+RoadSOS uses a dual-sensor detection mechanism to identify suspicious road events.
+
+When vibration and sound sensors are triggered within a predefined time window:
+
+1. Arduino processes the sensor signals.
+2. ESP32 receives the detection trigger.
+3. ESP32 sends incident information to Supabase.
+4. The web dashboard receives the incident through Supabase Realtime.
+5. The incident is displayed with its roadside node location.
+
+## ⚙️ System Architecture
+
+**Sensors → Arduino Uno → ESP32 Gateway → Supabase → Live Web Dashboard**
+
+## 🔧 Hardware Components
+
+| Component | Purpose |
+|---|---|
+| Arduino Uno | Sensor processing |
+| ESP32 | Wireless gateway |
+| SW-420 Vibration Sensor | Detects vibration |
+| LM393 Sound Sensor | Detects sound threshold |
+| SIM800L GSM Module | Planned SMS alert integration |
+
+## 💻 Software & Technologies
+
+- Arduino IDE – Microcontroller programming
+- Embedded C/C++ – Sensor and gateway logic
+- HTML, CSS, JavaScript – Web dashboard
+- Leaflet.js – Interactive incident map
+- Supabase – Database and real-time updates
+
+## 🌐 Key Features
+
+- Dual-sensor event detection
+- Real-time incident reporting
+- ESP32-based wireless communication
+- Cloud-based incident storage
+- Live web dashboard
+- Location-based incident visualization
+
+## 📍 Current Prototype Status
+
+The current prototype successfully demonstrates:
+
+- Vibration and sound sensor triggering.
+- Arduino-to-ESP32 communication.
+- ESP32-to-Supabase incident upload.
+- Real-time incident display on the web dashboard.
+
+**Note:** The prototype uses preconfigured node coordinates rather than live GPS positioning. The SIM800L SMS alert integration is planned and is not yet operational. Sensor coincidence indicates a potential incident, not a confirmed accident.
+
+## 🚀 Future Enhancements
+
+- SIM800L-based SMS notifications.
+- GPS-based dynamic location tracking.
+- ESP-NOW communication between multiple roadside nodes.
+- Multi-node deployment across accident-prone zones.
+- Improved event classification to reduce false alerts.
+- Emergency response coordination.
+
+## 🌍 Impact
+
+RoadSOS aims to improve road safety by reducing the time between potential incident detection and awareness, especially in isolated and accident-prone areas.
 
 ---
 
-## 1. Prototype Overview & Video Walkthrough
-
-The uploaded prototype video demonstrates the **functional proof-of-concept (POC) for our core event-driven dispatch and alerting architecture**. 
-
-Obstetric transit emergencies require sub-second reliability, offline tolerance, and instantaneous notification before cellular dead-zones can drop the connection. To prove this reliability before building the high-level application layer, we engineered and verified the low-latency relay pipeline using physical edge nodes.
-
-### What is demonstrated in the video:
-1. **Edge-Level Trigger (Instant Interrupt):** Physical simulation of an emergency distress event triggering an immediate hardware interrupt rather than relying on delayed polling.
-2. **Low-Latency Mesh Relay (ESP-NOW / P2P):** Rapid packet routing across localized edge nodes to prove data survival in zero-infrastructure or poor connectivity corridors.
-3. **Gateway Pre-Arrival Alert:** The gateway node instantly parses incoming distress metadata and pushes an audible, visual high-priority alert to the receiver dashboard in under 3 seconds.
-
----
-
-## 2. Architecture Mapping: Hardware POC to Maternal CareSOS
-
-The underlying "Sense $\rightarrow$ Route $\rightarrow$ Pre-Alert" engineering methodology verified in our physical testbed maps directly to the maternal healthcare workflow:
-
-| Prototyped Hardware Layer (In Video) | Production Healthcare Implementation (Maternal CareSOS) |
-| :--- | :--- |
-| **Edge Sensor Interrupt** | Frontline 1-tap distress trigger / Vernacular voice capture (ASHA & 108 EMT) |
-| **P2P Mesh Data Transmission** | Low-bandwidth offline-first PWA sync + lightweight JSON transit payloads (<100 KB) |
-| **Gateway Logic & Filtering** | LangChain metadata parser structuring raw input into standardized SBAR format |
-| **Receiver Warning Alarm** | Hospital Emergency Board WebSocket alert + Duty OB-GYN & Blood Bank pre-arrival notification |
-
----
-
-## 3. Technology Stack
-
-* **Frontline Client:** React Progressive Web App (PWA), Tailwind CSS (Optimized for low-tier mobile devices).
-* **Voice Transcription:** Sarvam AI Indic Speech-to-Text API (regional dialect support for Tamil, Hindi, etc.).
-* **Handover Orchestration:** Node.js, Express, LangChain (maps transit vitals to Situation-Background-Assessment-Recommendation briefs).
-* **Hospital Readiness & State:** Supabase (PostgreSQL), WebSockets for real-time ER triage boards.
-* **Emergency Dispatch Fallback:** WhatsApp Business API webhook automation for duty doctors.
-* **Edge Testbed (Demonstrated):** Dual ESP32 microcontroller nodes, 2.4 GHz ESP-NOW protocol, shock/acoustic interrupt sensors.
-
----
-
-## 4. Repository Structure
-
-```text
-├── /ambulance-client       # React PWA for frontline ASHAs / EMTs
-│   ├── src/components      # 1-Tap Voice recorder & basic vitals input
-│   └── src/services        # Offline-first IndexedDB caching & sync
-├── /orchestration-engine   # Node.js + LangChain backend
-│   ├── routes/transcribe   # Sarvam AI STT ingestion pipeline
-│   ├── routes/sbar         # Voice-to-SBAR structured JSON parser
-│   └── routes/readiness    # Real-time hospital OT/blood bank matcher
-├── /hospital-dashboard     # Real-time ER triage view for duty OB-GYNs
-│   └── src/alerts          # WebSocket receiver for audible incoming alarms
-└── /hardware-poc           # C++/Arduino firmware for the mesh testbed shown in video
-    ├── node_transmitter    # Edge interrupt simulation
-    └── gateway_receiver    # Dashboard relay script
+**RoadSOS – Detect Faster. Respond Smarter. Save Lives.**
