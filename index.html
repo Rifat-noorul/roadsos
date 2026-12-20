@@ -1,0 +1,595 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RoadSOS | Emergency Command Centre</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@latest"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+:root {
+  --bg:#080d17;
+  --panel:#101827;
+  --panel2:#172235;
+  --border:#27354a;
+  --text:#f1f5fb;
+  --muted:#91a0b5;
+  --blue:#5595ff;
+  --green:#20c997;
+  --red:#ff5364;
+  --amber:#f5b84b;
+}
+* {box-sizing:border-box;margin:0;padding:0}
+body {font-family:Inter,sans-serif;background:var(--bg);color:var(--text)}
+header {
+  height:75px;padding:0 28px;background:#0e1726;
+  border-bottom:1px solid var(--border);
+  display:flex;justify-content:space-between;align-items:center;
+}
+.brand {display:flex;align-items:center;gap:12px}
+.logo {
+  width:42px;height:42px;background:#1a3150;color:var(--blue);
+  display:grid;place-items:center;border-radius:12px;
+}
+.brand h1 {font-size:19px;font-weight:800}
+.brand p {font-size:10px;color:var(--muted);margin-top:4px;letter-spacing:1px}
+.header-right {display:flex;gap:18px;align-items:center}
+.clock {font:12px "JetBrains Mono";color:var(--muted)}
+.connection {
+  padding:9px 13px;border-radius:30px;
+  border:1px solid #245442;background:#102b25;
+  color:var(--green);font-size:11px;font-weight:700;
+  display:flex;align-items:center;gap:8px;
+}
+.dot {width:7px;height:7px;background:currentColor;border-radius:50%}
+main {padding:25px 28px;max-width:1700px;margin:auto}
+.heading {
+  display:flex;justify-content:space-between;align-items:center;
+  gap:15px;flex-wrap:wrap;margin-bottom:20px;
+}
+.heading h2 {font-size:23px}
+.heading p {font-size:12px;color:var(--muted);margin-top:6px}
+.actions {display:flex;gap:9px}
+.btn {
+  border:1px solid var(--border);border-radius:9px;
+  padding:10px 14px;color:white;background:var(--panel2);
+  font-size:11px;font-weight:700;display:flex;align-items:center;gap:8px;
+}
+.btn:hover {border-color:var(--blue)}
+.btn.primary {background:#244a7e;border-color:#3865a2}
+.stats {
+  display:grid;grid-template-columns:repeat(4,1fr);
+  gap:13px;margin-bottom:17px;
+}
+.stat {
+  background:var(--panel);border:1px solid var(--border);
+  padding:17px;border-radius:12px;
+}
+.stat-label {font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.6px}
+.stat-value {font-size:25px;font-weight:800;margin-top:13px}
+.stat-note {font-size:10px;color:var(--muted);margin-top:5px}
+.workspace {
+  display:grid;grid-template-columns:minmax(0,1fr) 355px;
+  gap:16px;
+}
+.panel {
+  background:var(--panel);border:1px solid var(--border);
+  border-radius:13px;overflow:hidden;
+}
+.panel-head {
+  height:57px;padding:0 17px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.panel-head h3 {font-size:12px;letter-spacing:.5px}
+.panel-head span {font-size:10px;color:var(--muted)}
+#map {height:550px;width:100%;background:#101827}
+.side {display:flex;flex-direction:column;min-height:550px}
+.side-content {padding:15px;overflow-y:auto}
+.section-label {
+  color:var(--muted);font-size:10px;font-weight:800;
+  letter-spacing:1px;margin-bottom:12px;
+}
+.incident {
+  border:1px solid #673541;background:#1c202d;
+  border-radius:10px;padding:13px;margin-bottom:11px;
+}
+.incident-top {display:flex;justify-content:space-between;gap:8px}
+.node {color:var(--red);font-size:12px;font-weight:800}
+.time {font:10px "JetBrains Mono";color:var(--muted)}
+.incident-title {font-size:12px;font-weight:700;margin-top:13px}
+.coords {font:10px "JetBrains Mono";color:#aab8ca;margin-top:8px;line-height:1.8}
+.status {
+  display:inline-block;margin-top:11px;padding:6px 9px;
+  background:#38242c;color:#ff8793;border-radius:5px;
+  font-size:9px;font-weight:800;
+}
+.empty {
+  min-height:175px;display:flex;align-items:center;
+  justify-content:center;flex-direction:column;gap:9px;
+  color:var(--muted);text-align:center;
+}
+.empty strong {font-size:12px;color:var(--text)}
+.empty span {font-size:10px}
+.facility {
+  background:#141f30;border:1px solid var(--border);
+  border-radius:9px;padding:12px;margin-bottom:9px;
+}
+.facility strong {font-size:11px}
+.facility p {font-size:10px;color:var(--muted);margin-top:5px}
+.facility a {font-size:10px;color:var(--blue);display:inline-block;margin-top:9px;text-decoration:none}
+#connectionMessage {
+  font-size:10px;color:var(--muted);margin-top:10px;
+  overflow-wrap:anywhere;
+}
+.footer {
+  border-top:1px solid var(--border);padding:16px 28px;
+  color:var(--muted);font-size:10px;
+  display:flex;justify-content:space-between;gap:10px;
+}
+@media(max-width:900px) {
+  .workspace {grid-template-columns:1fr}
+  .stats {grid-template-columns:repeat(2,1fr)}
+  #map {height:420px}
+}
+@media(max-width:550px) {
+  header {padding:0 14px}
+  main {padding:16px}
+  .clock {display:none}
+  .brand h1 {font-size:15px}
+  .brand p {font-size:8px}
+  .stats {gap:8px}
+  .stat {padding:12px}
+  .stat-value {font-size:21px}
+  .footer {padding:13px;flex-direction:column}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="brand">
+    <div class="logo"><i data-lucide="shield-check"></i></div>
+    <div>
+      <h1>RoadSOS</h1>
+      <p>SMART ROADSIDE INCIDENT MONITORING</p>
+    </div>
+  </div>
+
+  <div class="header-right">
+    <div class="clock" id="clock">--:--:--</div>
+    <div class="connection" id="connection">
+      <span class="dot"></span> CONNECTING
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="heading">
+    <div>
+      <h2>Emergency Command Centre</h2>
+      <p>Rathinam Technical Campus · Coimbatore, Tamil Nadu</p>
+    </div>
+
+    <div class="actions">
+      <button class="btn" onclick="map.setView([CAMPUS_LAT,CAMPUS_LNG],15)">
+        <i data-lucide="map-pin" width="15"></i> Campus
+      </button>
+      <button class="btn primary" onclick="simulateIncident()">
+        <i data-lucide="radio" width="15"></i> Test Alert
+      </button>
+    </div>
+  </div>
+
+  <section class="stats">
+    <div class="stat">
+      <div class="stat-label">TOTAL INCIDENTS RECEIVED</div>
+      <div class="stat-value" id="totalEvents">0</div>
+      <div class="stat-note">Loaded and live events</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">CONFIGURED SENSOR NODES</div>
+      <div class="stat-value">01</div>
+      <div class="stat-note">NODE-01</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">REALTIME CONNECTION</div>
+      <div class="stat-value" id="realtimeStatus" style="font-size:19px">WAITING</div>
+      <div class="stat-note">Supabase channel status</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">LAST INCIDENT</div>
+      <div class="stat-value" id="lastEvent" style="font-size:19px">--:--</div>
+      <div class="stat-note">Latest received record</div>
+    </div>
+  </section>
+
+  <section class="workspace">
+    <div class="panel">
+      <div class="panel-head">
+        <h3>LIVE INCIDENT MAP</h3>
+        <span>RATHINAM TECHNICAL CAMPUS</span>
+      </div>
+      <div id="map"></div>
+    </div>
+
+    <aside class="panel side">
+      <div class="panel-head">
+        <h3>INCIDENT TELEMETRY</h3>
+        <span id="eventCount">0 EVENTS</span>
+      </div>
+
+      <div class="side-content">
+        <div class="section-label">LATEST INCIDENTS</div>
+        <div id="eventFeed">
+          <div class="empty" id="emptyState">
+            <i data-lucide="shield-check" width="34"></i>
+            <strong>No incidents received</strong>
+            <span>Waiting for RoadSOS sensor events.</span>
+          </div>
+        </div>
+
+        <div class="section-label" style="margin-top:22px">
+          NEARBY HEALTHCARE SEARCH
+        </div>
+
+        <div class="facility">
+          <strong>Hospitals near Rathinam Campus</strong>
+          <p>Open Google Maps to see nearby hospitals and current directions.</p>
+          <a href="https://www.google.com/maps/search/hospitals+near+Rathinam+Technical+Campus+Coimbatore"
+             target="_blank" rel="noopener">FIND NEARBY HOSPITALS ↗</a>
+        </div>
+
+        <div id="connectionMessage">
+          Initializing Supabase connection...
+        </div>
+      </div>
+    </aside>
+  </section>
+</main>
+
+<div class="footer">
+  <span>ROAD SOS · EMERGENCY MONITORING NETWORK</span>
+  <span>DEMO NODE: RATHINAM TECHNICAL CAMPUS</span>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+// ==========================================
+// 1. LOCATION CONFIGURATION
+// ==========================================
+
+// Rathinam Technical Campus demo coordinates.
+// These must match the coordinates configured in ESP32.
+const CAMPUS_LAT = 10.9332;
+const CAMPUS_LNG = 76.9769;
+
+// ==========================================
+// 2. MAP INITIALIZATION
+// ==========================================
+
+const map = L.map("map").setView(
+  [CAMPUS_LAT, CAMPUS_LNG], 15
+);
+
+L.tileLayer(
+  "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+  {
+    attribution: "&copy; OpenStreetMap contributors",
+    maxZoom: 19
+  }
+).addTo(map);
+
+const campusIcon = L.divIcon({
+  className: "",
+  html: `<div style="
+    width:18px;height:18px;
+    background:#5595ff;
+    border:4px solid white;
+    border-radius:50%;
+    box-shadow:0 0 15px #5595ff;
+  "></div>`,
+  iconSize:[18,18],
+  iconAnchor:[9,9]
+});
+
+L.marker([CAMPUS_LAT,CAMPUS_LNG], {
+  icon:campusIcon
+}).addTo(map).bindPopup(
+  "<b>Rathinam Technical Campus</b><br>RoadSOS demo node location"
+);
+
+let incidentMarkers = L.layerGroup().addTo(map);
+
+// ==========================================
+// 3. DASHBOARD STATE
+// ==========================================
+
+let incidentCount = 0;
+const processedIds = new Set();
+
+function updateClock() {
+  document.getElementById("clock").textContent =
+    new Date().toLocaleTimeString();
+}
+setInterval(updateClock,1000);
+updateClock();
+
+function updateConnection(status, message = "") {
+  const element = document.getElementById("connection");
+  const statusElement = document.getElementById("realtimeStatus");
+  const messageElement = document.getElementById("connectionMessage");
+
+  element.innerHTML = `<span class="dot"></span> ${status}`;
+  statusElement.textContent = status;
+
+  if (status === "LIVE") {
+    element.style.color = "var(--green)";
+    statusElement.style.color = "var(--green)";
+  } else {
+    element.style.color = "var(--amber)";
+    statusElement.style.color = "var(--amber)";
+  }
+
+  messageElement.textContent = message;
+}
+
+// ==========================================
+// 4. INCIDENT DISPLAY
+// ==========================================
+
+function showIncident(incident, simulated = false) {
+
+  const id = incident.id;
+
+  // Prevent displaying the same database record twice.
+  if (id !== undefined && id !== null) {
+    if (processedIds.has(String(id))) return;
+    processedIds.add(String(id));
+  }
+
+  const lat = Number(incident.latitude);
+  const lng = Number(incident.longitude);
+
+  if (
+    !Number.isFinite(lat) ||
+    !Number.isFinite(lng) ||
+    lat < -90 || lat > 90 ||
+    lng < -180 || lng > 180
+  ) {
+    console.error("Invalid incident coordinates:", incident);
+    return;
+  }
+
+  incidentCount++;
+
+  const nodeId = incident.node_id || "NODE-01";
+  const date = incident.created_at
+    ? new Date(incident.created_at)
+    : new Date();
+
+  const time = date.toLocaleTimeString();
+
+  document.getElementById("totalEvents").textContent = incidentCount;
+  document.getElementById("eventCount").textContent =
+    incidentCount + (incidentCount === 1 ? " EVENT" : " EVENTS");
+
+  document.getElementById("lastEvent").textContent =
+    date.toLocaleTimeString([], {
+      hour:"2-digit",
+      minute:"2-digit"
+    });
+
+  document.getElementById("emptyState")?.remove();
+
+  const marker = L.marker([lat,lng]).addTo(incidentMarkers);
+
+  marker.bindPopup(`
+    <b>RoadSOS Incident</b><br>
+    Node: ${nodeId}<br>
+    Latitude: ${lat.toFixed(6)}<br>
+    Longitude: ${lng.toFixed(6)}<br>
+    ${simulated ? "Dashboard test event" : "Database event"}
+  `);
+
+  map.flyTo([lat,lng],16,{duration:1.2});
+
+  const card = document.createElement("div");
+  card.className = "incident";
+
+  const title = simulated
+    ? "Dashboard test event"
+    : "Sensor event received";
+
+  card.innerHTML = `
+    <div class="incident-top">
+      <span class="node">● ${nodeId}</span>
+      <span class="time">${time}</span>
+    </div>
+
+    <div class="incident-title">${title}</div>
+
+    <div class="coords">
+      LAT: ${lat.toFixed(6)}<br>
+      LNG: ${lng.toFixed(6)}
+    </div>
+
+    <div class="status">
+      ${simulated ? "TEST EVENT" : "AWAITING VERIFICATION"}
+    </div>
+  `;
+
+  document.getElementById("eventFeed").prepend(card);
+}
+
+function simulateIncident() {
+  // Dashboard-only test. Does not insert into Supabase.
+  showIncident({
+    node_id:"TEST-NODE",
+    latitude:CAMPUS_LAT,
+    longitude:CAMPUS_LNG,
+    created_at:new Date().toISOString()
+  },true);
+}
+
+// ==========================================
+// 5. SUPABASE CONFIGURATION
+// ==========================================
+
+const SUPABASE_URL =
+  "https://shelszclgwnlabryhroq.supabase.co";
+
+const SUPABASE_KEY =
+  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNoZWxzemNsZ3dubGFicnlocm9xIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk0MDUxNzIsImV4cCI6MjEwNDk4MTE3Mn0.V5WyMEfzAB_8NCSu7D4tI_PJ7mEDu1oNBARgoViOBnE";
+
+// ==========================================
+// 6. SUPABASE INITIALIZATION
+// ==========================================
+
+if (typeof supabase === "undefined") {
+  updateConnection(
+    "ERROR",
+    "Supabase JavaScript library failed to load. Check internet/CDN."
+  );
+  throw new Error("Supabase library unavailable.");
+}
+
+const supabaseClient = supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+// ==========================================
+// 7. LOAD EXISTING INCIDENTS
+// ==========================================
+
+async function loadExistingIncidents() {
+
+  console.log("Loading existing incidents...");
+
+  const { data, error } = await supabaseClient
+    .from("incidents")
+    .select("*")
+    .order("created_at", {ascending:false})
+    .limit(50);
+
+  if (error) {
+    console.error("Incident history error:", error);
+
+    document.getElementById("connectionMessage").textContent =
+      "Could not load history. Check Supabase SELECT permissions.";
+
+    return;
+  }
+
+  // Display oldest first, so latest ends up at the top.
+  data.reverse().forEach(incident => {
+    showIncident(incident,false);
+  });
+
+  console.log("Existing incidents loaded:",data.length);
+}
+
+// ==========================================
+// 8. REALTIME SUBSCRIPTION
+// ==========================================
+
+async function startRealtime() {
+
+  updateConnection("CONNECTING","Connecting to Supabase Realtime...");
+
+  const channel = supabaseClient
+    .channel("roadsos-live-incidents")
+
+    .on(
+      "postgres_changes",
+      {
+        event:"INSERT",
+        schema:"public",
+        table:"incidents"
+      },
+      payload => {
+
+        console.log("NEW REALTIME INCIDENT:",payload.new);
+
+        showIncident(payload.new,false);
+      }
+    )
+
+    .subscribe((status,error) => {
+
+      console.log("SUPABASE REALTIME STATUS:",status);
+
+      if (status === "SUBSCRIBED") {
+
+        updateConnection(
+          "LIVE",
+          "Realtime subscription active. Waiting for new incidents."
+        );
+
+      } else if (status === "CHANNEL_ERROR") {
+
+        console.error("Realtime channel error:",error);
+
+        updateConnection(
+          "ERROR",
+          "Realtime channel error. Check Supabase publication and network."
+        );
+
+      } else if (status === "TIMED_OUT") {
+
+        updateConnection(
+          "TIMEOUT",
+          "Realtime connection timed out. Check internet connection."
+        );
+
+      } else if (status === "CLOSED") {
+
+        updateConnection(
+          "CLOSED",
+          "Realtime channel closed."
+        );
+      }
+    });
+
+  return channel;
+}
+
+// ==========================================
+// 9. START APPLICATION
+// ==========================================
+
+async function initializeRoadSOS() {
+
+  try {
+
+    await loadExistingIncidents();
+
+    await startRealtime();
+
+    console.log("RoadSOS dashboard initialized.");
+
+  } catch (error) {
+
+    console.error("RoadSOS initialization error:",error);
+
+    updateConnection(
+      "ERROR",
+      error.message || "Unexpected initialization error."
+    );
+  }
+}
+
+initializeRoadSOS();
+
+lucide.createIcons();
+
+</script>
+</body>
+</html>
